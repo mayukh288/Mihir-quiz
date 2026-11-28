@@ -3,17 +3,207 @@
 /* Mihir's Quiz Practice — static (GitHub Pages) edition.
    Everything runs in the browser: sets live in localStorage on this device,
    the admin passcode is a device lock, and photo parsing calls OpenAI
-   directly with a key stored only in this browser. */
+   directly with a key stored only in this browser.
+   UI language: French by default (like Mihir's school quizzes), English
+   available from the header toggle. Card content is never translated. */
 
 const LS_SETS = 'mq_sets_v1';
 const LS_KEY = 'mq_openai_key';
 const LS_PASS = 'mq_pass_hash';
+const LS_LANG = 'mq_lang';
 const AI_MODEL = 'gpt-4o';
+
+const STRINGS = {
+  en: {
+    brand: "📚 Mihir's Quiz Practice",
+    admin: 'Admin',
+    logoutAdmin: 'Log out (admin)',
+    quizSets: 'Quiz sets',
+    noSets: 'No sets yet on this device. An admin can add the first one below.',
+    cards: '{n} cards',
+    addNewSet: 'Add a new set (admin)',
+    fromPhotos: '📷 From photos (AI)',
+    pasteTextBtn: '📋 Paste text',
+    typeManuallyBtn: '✏️ Type cards manually',
+    keyNote: 'Photo parsing needs an OpenAI API key — you can add one in the “From photos” panel. It stays in this browser only. Paste and manual entry work without it.',
+    backup: 'Backup',
+    backupNote: 'Sets live in this browser. Export a backup file, or move sets to another device:',
+    exportBtn: '⬇️ Export sets (JSON)',
+    importBtn: '⬆️ Import sets',
+    importConfirm: 'Replace the {a} set(s) on this device with the {b} set(s) in the file?',
+    importBadFile: 'That file could not be read as a sets backup.',
+    photosTitle: 'Photos → quiz set',
+    aiKeyLabel: 'OpenAI API key (kept in this browser only)',
+    aiKeySaved: '•••••••• (saved)',
+    setTitleOptional: 'Set title (optional — the AI suggests one)',
+    subjectOptional: 'Subject (optional)',
+    subjectPlaceholder: 'e.g. Sciences humaines 8',
+    photosLabel: 'Photos of the worksheet (up to 6)',
+    parseBtn: 'Parse photos with AI',
+    needKey: 'Add your OpenAI API key first.',
+    needPhoto: 'Choose at least one photo first.',
+    readingPhotos: 'Reading the photos with AI… this can take a few seconds.',
+    foundCards: 'Found {n} cards. Check and fix anything, then save.',
+    untitledSet: 'Untitled set',
+    aiError: 'The AI service returned an error ({status}). Check the API key, then try again.',
+    aiNoCards: 'The AI could not find any term/definition pairs in those photos. Try clearer photos or paste the text instead.',
+    pasteTitle: 'Paste text → quiz set',
+    setTitle: 'Set title',
+    pasteInstructions: 'One pair per line, as “term - definition”. A line ending with “:” starts a new section.',
+    pastePlaceholder: 'Sabbat - le jour de repos pour les juifs',
+    readTextBtn: 'Read the text',
+    noLines: 'No “term - definition” lines found. Put one pair per line.',
+    manualTitle: 'Type cards manually',
+    thTerm: 'Term',
+    thDefinition: 'Definition',
+    thSection: 'Section',
+    addCard: '+ Add a card',
+    saveSet: 'Save set',
+    needOneCard: 'Add at least one card with a term and a definition.',
+    allSets: '← All sets',
+    flashcards: '🃏 Flashcards',
+    multipleChoice: '❓ Multiple choice',
+    typeAnswer: '⌨️ Type the answer',
+    adminPanel: 'Admin',
+    editCards: 'Edit cards',
+    deleteSet: 'Delete this set',
+    deleteConfirm: 'Delete "{title}" for good?',
+    backToSet: '← Back to set',
+    cardOf: 'Card {i} of {n} · known: {k}',
+    tapToFlip: 'Tap to flip',
+    prev: '← Prev',
+    next: 'Next →',
+    shuffle: '🔀 Shuffle',
+    markKnown: 'Mark as known',
+    knownState: '✓ Known',
+    questionOf: 'Question {i} of {n} · score: {s}',
+    mcqAskTerm: 'Which term matches this definition?',
+    mcqAskDef: 'What does this term mean?',
+    done: 'Done!',
+    reviewThese: 'Review these:',
+    perfect: 'Perfect score. 🎉',
+    playAgain: 'Play again',
+    backToSetBtn: 'Back to set',
+    nextQuestion: 'Next question →',
+    seeScore: 'See my score',
+    typePrompt: "Type the term. (Accents and capitals don't have to be perfect.)",
+    yourAnswer: 'Your answer',
+    check: 'Check',
+    correct: '✅ Correct!',
+    itWas: '❌ It was ',
+    passcodeLabel: 'Passcode',
+    cancel: 'Cancel',
+    setPasscodeTitle: 'Set an admin passcode',
+    setPasscodeHint: 'Choose a passcode for adding and editing sets on this device. Practising is always open.',
+    adminTitle: 'Admin',
+    adminHint: 'Enter the admin passcode to add or edit sets. Practising is always open.',
+    setPasscodeBtn: 'Set passcode',
+    unlockBtn: 'Unlock',
+    wrongPasscode: 'Wrong passcode.',
+  },
+  fr: {
+    brand: '📚 Quiz de Mihir',
+    admin: 'Admin',
+    logoutAdmin: 'Quitter (admin)',
+    quizSets: 'Ensembles de quiz',
+    noSets: 'Aucun ensemble sur cet appareil pour l’instant. Un admin peut ajouter le premier ci-dessous.',
+    cards: '{n} cartes',
+    addNewSet: 'Ajouter un ensemble (admin)',
+    fromPhotos: '📷 À partir de photos (IA)',
+    pasteTextBtn: '📋 Coller du texte',
+    typeManuallyBtn: '✏️ Saisir les cartes à la main',
+    keyNote: 'La lecture des photos demande une clé API OpenAI — tu peux l’ajouter dans le panneau « À partir de photos ». Elle reste dans ce navigateur seulement. Le texte collé et la saisie à la main fonctionnent sans clé.',
+    backup: 'Sauvegarde',
+    backupNote: 'Les ensembles vivent dans ce navigateur. Exporte un fichier de sauvegarde, ou déplace les ensembles vers un autre appareil :',
+    exportBtn: '⬇️ Exporter les ensembles (JSON)',
+    importBtn: '⬆️ Importer des ensembles',
+    importConfirm: 'Remplacer les {a} ensemble(s) sur cet appareil par les {b} ensemble(s) du fichier?',
+    importBadFile: 'Ce fichier n’a pas pu être lu comme une sauvegarde d’ensembles.',
+    photosTitle: 'Photos → ensemble de quiz',
+    aiKeyLabel: 'Clé API OpenAI (gardée dans ce navigateur seulement)',
+    aiKeySaved: '•••••••• (enregistrée)',
+    setTitleOptional: 'Titre de l’ensemble (optionnel — l’IA en suggère un)',
+    subjectOptional: 'Matière (optionnel)',
+    subjectPlaceholder: 'ex. Sciences humaines 8',
+    photosLabel: 'Photos de la feuille de travail (jusqu’à 6)',
+    parseBtn: 'Lire les photos avec l’IA',
+    needKey: 'Ajoute d’abord ta clé API OpenAI.',
+    needPhoto: 'Choisis d’abord au moins une photo.',
+    readingPhotos: 'Lecture des photos avec l’IA… ça peut prendre quelques secondes.',
+    foundCards: '{n} cartes trouvées. Vérifie et corrige au besoin, puis enregistre.',
+    untitledSet: 'Ensemble sans titre',
+    aiError: 'Le service d’IA a retourné une erreur ({status}). Vérifie la clé API, puis réessaie.',
+    aiNoCards: 'L’IA n’a trouvé aucune paire terme/définition dans ces photos. Essaie des photos plus nettes ou colle le texte.',
+    pasteTitle: 'Texte → ensemble de quiz',
+    setTitle: 'Titre de l’ensemble',
+    pasteInstructions: 'Une paire par ligne, comme « terme - définition ». Une ligne qui se termine par « : » commence une nouvelle section.',
+    pastePlaceholder: 'Sabbat - le jour de repos pour les juifs',
+    readTextBtn: 'Lire le texte',
+    noLines: 'Aucune ligne « terme - définition » trouvée. Mets une paire par ligne.',
+    manualTitle: 'Saisir les cartes à la main',
+    thTerm: 'Terme',
+    thDefinition: 'Définition',
+    thSection: 'Section',
+    addCard: '+ Ajouter une carte',
+    saveSet: 'Enregistrer l’ensemble',
+    needOneCard: 'Ajoute au moins une carte avec un terme et une définition.',
+    allSets: '← Tous les ensembles',
+    flashcards: '🃏 Cartes mémoire',
+    multipleChoice: '❓ Choix multiple',
+    typeAnswer: '⌨️ Écris la réponse',
+    adminPanel: 'Admin',
+    editCards: 'Modifier les cartes',
+    deleteSet: 'Supprimer cet ensemble',
+    deleteConfirm: 'Supprimer « {title} » pour de bon?',
+    backToSet: '← Retour à l’ensemble',
+    cardOf: 'Carte {i} sur {n} · connues : {k}',
+    tapToFlip: 'Touche pour retourner',
+    prev: '← Précédent',
+    next: 'Suivant →',
+    shuffle: '🔀 Mélanger',
+    markKnown: 'Je le sais',
+    knownState: '✓ Su',
+    questionOf: 'Question {i} sur {n} · pointage : {s}',
+    mcqAskTerm: 'Quel terme correspond à cette définition?',
+    mcqAskDef: 'Que signifie ce terme?',
+    done: 'Terminé!',
+    reviewThese: 'À revoir :',
+    perfect: 'Pointage parfait. 🎉',
+    playAgain: 'Rejouer',
+    backToSetBtn: 'Retour à l’ensemble',
+    nextQuestion: 'Question suivante →',
+    seeScore: 'Voir mon pointage',
+    typePrompt: 'Écris le terme. (Les accents et les majuscules n’ont pas besoin d’être parfaits.)',
+    yourAnswer: 'Ta réponse',
+    check: 'Vérifier',
+    correct: '✅ Correct!',
+    itWas: '❌ C’était ',
+    passcodeLabel: 'Code',
+    cancel: 'Annuler',
+    setPasscodeTitle: 'Choisir un code admin',
+    setPasscodeHint: 'Choisis un code pour ajouter et modifier les ensembles sur cet appareil. La pratique est toujours ouverte.',
+    adminTitle: 'Admin',
+    adminHint: 'Entre le code admin pour ajouter ou modifier des ensembles. La pratique est toujours ouverte.',
+    setPasscodeBtn: 'Enregistrer le code',
+    unlockBtn: 'Déverrouiller',
+    wrongPasscode: 'Mauvais code.',
+  },
+};
+
+let lang = localStorage.getItem(LS_LANG) === 'en' ? 'en' : 'fr';
+function t(key, vars) {
+  let s = (STRINGS[lang] && STRINGS[lang][key]) || STRINGS.en[key] || key;
+  if (vars) for (const k of Object.keys(vars)) s = s.replace('{' + k + '}', String(vars[k]));
+  return s;
+}
 
 const main = document.getElementById('main');
 const adminBtn = document.getElementById('adminBtn');
+const langBtn = document.getElementById('langBtn');
 let isAdmin = false;
 let sets = loadSets();
+let currentScreen = 'home';
+let currentSetId = null;
 
 function loadSets() {
   try {
@@ -55,18 +245,38 @@ function uid() {
   return 'set-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e6).toString(36);
 }
 
+// ---------------- language ----------------
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.getElementById('brandHome').textContent = t('brand');
+  adminBtn.textContent = isAdmin ? t('logoutAdmin') : t('admin');
+  langBtn.textContent = lang === 'fr' ? '🌐 EN' : '🌐 FR';
+  document.getElementById('passLabel').textContent = t('passcodeLabel');
+  document.getElementById('passCancel').textContent = t('cancel');
+}
+langBtn.addEventListener('click', () => {
+  lang = lang === 'fr' ? 'en' : 'fr';
+  localStorage.setItem(LS_LANG, lang);
+  applyLang();
+  if (currentScreen === 'home') renderHome();
+  else if (currentScreen === 'setmenu' && currentSetId) renderSetMenu(currentSetId);
+  /* practice screens pick up the new language on their next draw */
+});
+
 // ---------------- home ----------------
 function renderHome() {
-  adminBtn.textContent = isAdmin ? 'Log out (admin)' : 'Admin';
-  let html = '<h1>Quiz sets</h1>';
-  if (!sets.length) html += '<p class="muted">No sets yet on this device. An admin can add the first one below.</p>';
+  currentScreen = 'home';
+  currentSetId = null;
+  applyLang();
+  let html = '<h1>' + t('quizSets') + '</h1>';
+  if (!sets.length) html += '<p class="muted">' + t('noSets') + '</p>';
   html += '<div class="set-grid">';
   for (const s of sets) {
     html +=
       '<div class="set-card" data-open="' + s.id + '">' +
       '<h3>' + esc(s.title) + '</h3>' +
       (s.subject ? '<div class="muted">' + esc(s.subject) + '</div>' : '') +
-      '<div class="count">' + s.cards.length + ' cards</div></div>';
+      '<div class="count">' + t('cards', { n: s.cards.length }) + '</div></div>';
   }
   html += '</div>';
   if (isAdmin) html += renderAdminPanel();
@@ -80,16 +290,16 @@ function renderHome() {
 function renderAdminPanel() {
   const hasKey = Boolean(localStorage.getItem(LS_KEY));
   return (
-    '<div class="panel"><h2>Add a new set (admin)</h2>' +
+    '<div class="panel"><h2>' + t('addNewSet') + '</h2>' +
     '<div class="row">' +
-    '<button class="btn btn-primary" id="addPhotosBtn">📷 From photos (AI)</button>' +
-    '<button class="btn" id="addPasteBtn">📋 Paste text</button>' +
-    '<button class="btn" id="addManualBtn">✏️ Type cards manually</button>' +
+    '<button class="btn btn-primary" id="addPhotosBtn">' + t('fromPhotos') + '</button>' +
+    '<button class="btn" id="addPasteBtn">' + t('pasteTextBtn') + '</button>' +
+    '<button class="btn" id="addManualBtn">' + t('typeManuallyBtn') + '</button>' +
     '</div>' +
-    (hasKey ? '' : '<p class="muted">Photo parsing needs an OpenAI API key — you can add one in the “From photos” panel. It stays in this browser only. Paste and manual entry work without it.</p>') +
-    '<h2>Backup</h2><p class="muted">Sets live in this browser. Export a backup file, or move sets to another device:</p>' +
-    '<div class="row"><button class="btn" id="exportBtn">⬇️ Export sets (JSON)</button>' +
-    '<label class="btn" style="margin:0">⬆️ Import sets<input type="file" id="importFile" accept="application/json" hidden></label></div>' +
+    (hasKey ? '' : '<p class="muted">' + t('keyNote') + '</p>') +
+    '<h2>' + t('backup') + '</h2><p class="muted">' + t('backupNote') + '</p>' +
+    '<div class="row"><button class="btn" id="exportBtn">' + t('exportBtn') + '</button>' +
+    '<label class="btn" style="margin:0">' + t('importBtn') + '<input type="file" id="importFile" accept="application/json" hidden></label></div>' +
     '<div id="adminWork"></div></div>'
   );
 }
@@ -110,43 +320,43 @@ function wireAdminPanel() {
     try {
       const imported = JSON.parse(await file.text());
       if (!Array.isArray(imported)) throw new Error('bad file');
-      if (!confirm('Replace the ' + sets.length + ' set(s) on this device with the ' + imported.length + ' set(s) in the file?')) return;
+      if (!confirm(t('importConfirm', { a: sets.length, b: imported.length }))) return;
       sets = imported;
       saveSets();
       renderHome();
     } catch {
-      alert('That file could not be read as a sets backup.');
+      alert(t('importBadFile'));
     }
   });
   document.getElementById('addPhotosBtn').addEventListener('click', () => {
     const hasKey = Boolean(localStorage.getItem(LS_KEY));
     work.innerHTML =
-      '<h2>Photos → quiz set</h2>' +
-      '<label>OpenAI API key (kept in this browser only) <input type="password" id="aiKey" placeholder="' + (hasKey ? '•••••••• (saved)' : 'sk-…') + '"></label>' +
-      '<label>Set title (optional — the AI suggests one) <input type="text" id="photoTitle"></label>' +
-      '<label>Subject (optional) <input type="text" id="photoSubject" placeholder="e.g. Sciences humaines 8"></label>' +
-      '<label>Photos of the worksheet (up to 6) <input type="file" id="photoFiles" accept="image/*" multiple></label>' +
-      '<div class="row"><button class="btn btn-primary" id="parseBtn">Parse photos with AI</button></div>' +
+      '<h2>' + t('photosTitle') + '</h2>' +
+      '<label>' + t('aiKeyLabel') + ' <input type="password" id="aiKey" placeholder="' + (hasKey ? t('aiKeySaved') : 'sk-…') + '"></label>' +
+      '<label>' + t('setTitleOptional') + ' <input type="text" id="photoTitle"></label>' +
+      '<label>' + t('subjectOptional') + ' <input type="text" id="photoSubject" placeholder="' + t('subjectPlaceholder') + '"></label>' +
+      '<label>' + t('photosLabel') + ' <input type="file" id="photoFiles" accept="image/*" multiple></label>' +
+      '<div class="row"><button class="btn btn-primary" id="parseBtn">' + t('parseBtn') + '</button></div>' +
       '<p id="parseMsg" class="muted"></p><div id="reviewArea"></div>';
     document.getElementById('parseBtn').addEventListener('click', async () => {
       const msg = document.getElementById('parseMsg');
       const keyInput = document.getElementById('aiKey').value.trim();
       if (keyInput) localStorage.setItem(LS_KEY, keyInput);
       const key = localStorage.getItem(LS_KEY);
-      if (!key) { msg.textContent = 'Add your OpenAI API key first.'; return; }
+      if (!key) { msg.textContent = t('needKey'); return; }
       const files = document.getElementById('photoFiles').files;
-      if (!files.length) { msg.textContent = 'Choose at least one photo first.'; return; }
-      msg.textContent = 'Reading the photos with AI… this can take a few seconds.';
+      if (!files.length) { msg.textContent = t('needPhoto'); return; }
+      msg.textContent = t('readingPhotos');
       try {
         const result = await parsePhotosWithAI(key, files);
         const titleInput = document.getElementById('photoTitle');
         if (!titleInput.value && result.title) titleInput.value = result.title;
-        msg.textContent = 'Found ' + result.cards.length + ' cards. Check and fix anything, then save.';
+        msg.textContent = t('foundCards', { n: result.cards.length });
         renderReview(document.getElementById('reviewArea'), result.cards, (cards) => {
           const set = {
             id: uid(),
             createdAt: new Date().toISOString(),
-            title: titleInput.value || result.title || 'Untitled set',
+            title: titleInput.value || result.title || t('untitledSet'),
             subject: document.getElementById('photoSubject').value.trim(),
             cards,
           };
@@ -161,23 +371,23 @@ function wireAdminPanel() {
   });
   document.getElementById('addPasteBtn').addEventListener('click', () => {
     work.innerHTML =
-      '<h2>Paste text → quiz set</h2>' +
-      '<label>Set title <input type="text" id="pasteTitle"></label>' +
-      '<label>Subject (optional) <input type="text" id="pasteSubject"></label>' +
-      '<label>One pair per line, as “term - definition”. A line ending with “:” starts a new section.' +
-      '<textarea id="pasteText" placeholder="Sabbat - le jour de repos pour les juifs"></textarea></label>' +
-      '<div class="row"><button class="btn btn-primary" id="pasteParseBtn">Read the text</button></div>' +
+      '<h2>' + t('pasteTitle') + '</h2>' +
+      '<label>' + t('setTitle') + ' <input type="text" id="pasteTitle"></label>' +
+      '<label>' + t('subjectOptional') + ' <input type="text" id="pasteSubject"></label>' +
+      '<label>' + t('pasteInstructions') +
+      '<textarea id="pasteText" placeholder="' + t('pastePlaceholder') + '"></textarea></label>' +
+      '<div class="row"><button class="btn btn-primary" id="pasteParseBtn">' + t('readTextBtn') + '</button></div>' +
       '<p id="pasteMsg" class="muted"></p><div id="reviewArea"></div>';
     document.getElementById('pasteParseBtn').addEventListener('click', () => {
       const msg = document.getElementById('pasteMsg');
       const cards = parseTextLines(document.getElementById('pasteText').value);
-      if (!cards.length) { msg.textContent = 'No “term - definition” lines found. Put one pair per line.'; return; }
-      msg.textContent = 'Found ' + cards.length + ' cards. Check and fix anything, then save.';
+      if (!cards.length) { msg.textContent = t('noLines'); return; }
+      msg.textContent = t('foundCards', { n: cards.length });
       renderReview(document.getElementById('reviewArea'), cards, (clean) => {
         const set = {
           id: uid(),
           createdAt: new Date().toISOString(),
-          title: document.getElementById('pasteTitle').value.trim() || 'Untitled set',
+          title: document.getElementById('pasteTitle').value.trim() || t('untitledSet'),
           subject: document.getElementById('pasteSubject').value.trim(),
           cards: clean,
         };
@@ -189,15 +399,15 @@ function wireAdminPanel() {
   });
   document.getElementById('addManualBtn').addEventListener('click', () => {
     work.innerHTML =
-      '<h2>Type cards manually</h2>' +
-      '<label>Set title <input type="text" id="manualTitle"></label>' +
-      '<label>Subject (optional) <input type="text" id="manualSubject"></label>' +
+      '<h2>' + t('manualTitle') + '</h2>' +
+      '<label>' + t('setTitle') + ' <input type="text" id="manualTitle"></label>' +
+      '<label>' + t('subjectOptional') + ' <input type="text" id="manualSubject"></label>' +
       '<div id="reviewArea"></div>';
     renderReview(document.getElementById('reviewArea'), [{ term: '', definition: '', section: '' }], (cards) => {
       const set = {
         id: uid(),
         createdAt: new Date().toISOString(),
-        title: document.getElementById('manualTitle').value.trim() || 'Untitled set',
+        title: document.getElementById('manualTitle').value.trim() || t('untitledSet'),
         subject: document.getElementById('manualSubject').value.trim(),
         cards,
       };
@@ -257,7 +467,7 @@ async function parsePhotosWithAI(key, files) {
       messages: [{ role: 'user', content }],
     }),
   });
-  if (!resp.ok) throw new Error('The AI service returned an error (' + resp.status + '). Check the API key, then try again.');
+  if (!resp.ok) throw new Error(t('aiError', { status: resp.status }));
   const data = await resp.json();
   const parsed = JSON.parse(data.choices[0].message.content);
   const cards = (Array.isArray(parsed.cards) ? parsed.cards : [])
@@ -267,7 +477,7 @@ async function parsePhotosWithAI(key, files) {
       section: String(c.section || '').trim(),
     }))
     .filter((c) => c.term && c.definition);
-  if (!cards.length) throw new Error('The AI could not find any term/definition pairs in those photos. Try clearer photos or paste the text instead.');
+  if (!cards.length) throw new Error(t('aiNoCards'));
   return { title: String(parsed.title || '').trim(), cards };
 }
 
@@ -276,7 +486,7 @@ function renderReview(area, cards, onSave) {
   let rows = cards.slice();
   function draw() {
     area.innerHTML =
-      '<table class="cards"><thead><tr><th>Term</th><th>Definition</th><th>Section</th><th></th></tr></thead><tbody>' +
+      '<table class="cards"><thead><tr><th>' + t('thTerm') + '</th><th>' + t('thDefinition') + '</th><th>' + t('thSection') + '</th><th></th></tr></thead><tbody>' +
       rows.map((c, i) =>
         '<tr>' +
         '<td><input data-f="term" data-i="' + i + '" value="' + esc(c.term) + '"></td>' +
@@ -285,8 +495,8 @@ function renderReview(area, cards, onSave) {
         '<td><button class="btn btn-danger" data-del="' + i + '">✕</button></td></tr>'
       ).join('') +
       '</tbody></table>' +
-      '<div class="row" style="margin-top:10px"><button class="btn" id="rvAdd">+ Add a card</button>' +
-      '<button class="btn btn-primary" id="rvSave">Save set</button></div>';
+      '<div class="row" style="margin-top:10px"><button class="btn" id="rvAdd">' + t('addCard') + '</button>' +
+      '<button class="btn btn-primary" id="rvSave">' + t('saveSet') + '</button></div>';
     area.querySelectorAll('input[data-f]').forEach((inp) =>
       inp.addEventListener('input', () => { rows[Number(inp.dataset.i)][inp.dataset.f] = inp.value; })
     );
@@ -299,7 +509,7 @@ function renderReview(area, cards, onSave) {
     });
     document.getElementById('rvSave').addEventListener('click', () => {
       const clean = rows.filter((c) => c.term.trim() && c.definition.trim());
-      if (!clean.length) { alert('Add at least one card with a term and a definition.'); return; }
+      if (!clean.length) { alert(t('needOneCard')); return; }
       onSave(clean);
     });
   }
@@ -312,19 +522,21 @@ function getSet(id) { return sets.find((s) => s.id === id); }
 function renderSetMenu(id) {
   const set = getSet(id);
   if (!set) return renderHome();
+  currentScreen = 'setmenu';
+  currentSetId = id;
   main.innerHTML =
-    '<button class="btn" id="backBtn">← All sets</button>' +
+    '<button class="btn" id="backBtn">' + t('allSets') + '</button>' +
     '<h1>' + esc(set.title) + '</h1>' +
-    '<p class="muted">' + (set.subject ? esc(set.subject) + ' · ' : '') + set.cards.length + ' cards</p>' +
+    '<p class="muted">' + (set.subject ? esc(set.subject) + ' · ' : '') + t('cards', { n: set.cards.length }) + '</p>' +
     '<div class="mode-row">' +
-    '<button class="btn btn-primary" id="modeFlash">🃏 Flashcards</button>' +
-    '<button class="btn btn-primary" id="modeMcq">❓ Multiple choice</button>' +
-    '<button class="btn btn-primary" id="modeType">⌨️ Type the answer</button>' +
+    '<button class="btn btn-primary" id="modeFlash">' + t('flashcards') + '</button>' +
+    '<button class="btn btn-primary" id="modeMcq">' + t('multipleChoice') + '</button>' +
+    '<button class="btn btn-primary" id="modeType">' + t('typeAnswer') + '</button>' +
     '</div>' +
     (isAdmin
-      ? '<div class="panel"><h2>Admin</h2><div class="row">' +
-        '<button class="btn" id="editSetBtn">Edit cards</button>' +
-        '<button class="btn btn-danger" id="deleteSetBtn">Delete this set</button></div><div id="editArea"></div></div>'
+      ? '<div class="panel"><h2>' + t('adminPanel') + '</h2><div class="row">' +
+        '<button class="btn" id="editSetBtn">' + t('editCards') + '</button>' +
+        '<button class="btn btn-danger" id="deleteSetBtn">' + t('deleteSet') + '</button></div><div id="editArea"></div></div>'
       : '');
   document.getElementById('backBtn').addEventListener('click', renderHome);
   document.getElementById('modeFlash').addEventListener('click', () => startFlashcards(set));
@@ -332,7 +544,7 @@ function renderSetMenu(id) {
   document.getElementById('modeType').addEventListener('click', () => startType(set));
   if (isAdmin) {
     document.getElementById('deleteSetBtn').addEventListener('click', () => {
-      if (!confirm('Delete "' + set.title + '" for good?')) return;
+      if (!confirm(t('deleteConfirm', { title: set.title }))) return;
       sets = sets.filter((s) => s.id !== set.id);
       saveSets();
       renderHome();
@@ -349,6 +561,7 @@ function renderSetMenu(id) {
 
 // ---------------- flashcards ----------------
 function startFlashcards(set) {
+  currentScreen = 'practice';
   let order = shuffle(set.cards);
   let i = 0;
   let flipped = false;
@@ -356,18 +569,18 @@ function startFlashcards(set) {
   function draw() {
     const c = order[i];
     main.innerHTML =
-      '<button class="btn" id="backBtn">← Back to set</button>' +
-      '<div class="progress">Card ' + (i + 1) + ' of ' + order.length + ' · known: ' + known.size + '</div>' +
+      '<button class="btn" id="backBtn">' + t('backToSet') + '</button>' +
+      '<div class="progress">' + t('cardOf', { i: i + 1, n: order.length, k: known.size }) + '</div>' +
       '<div class="flashcard" id="fc">' +
       (flipped
         ? '<div><div class="fc-def">' + esc(c.definition) + '</div><div class="fc-hint">' + esc(c.term) + (c.section ? ' · ' + esc(c.section) : '') + '</div></div>'
-        : '<div><div class="fc-term">' + esc(c.term) + '</div>' + (c.section ? '<div class="fc-hint">' + esc(c.section) + '</div>' : '') + '<div class="fc-hint">Tap to flip</div></div>') +
+        : '<div><div class="fc-term">' + esc(c.term) + '</div>' + (c.section ? '<div class="fc-hint">' + esc(c.section) + '</div>' : '') + '<div class="fc-hint">' + t('tapToFlip') + '</div></div>') +
       '</div>' +
       '<div class="row" style="margin-top:14px">' +
-      '<button class="btn" id="prevBtn">← Prev</button>' +
-      '<button class="btn" id="nextBtn">Next →</button>' +
-      '<button class="btn" id="shuffleBtn">🔀 Shuffle</button>' +
-      '<button class="btn" id="knowBtn">' + (known.has(i) ? '✓ Known' : 'Mark as known') + '</button>' +
+      '<button class="btn" id="prevBtn">' + t('prev') + '</button>' +
+      '<button class="btn" id="nextBtn">' + t('next') + '</button>' +
+      '<button class="btn" id="shuffleBtn">' + t('shuffle') + '</button>' +
+      '<button class="btn" id="knowBtn">' + (known.has(i) ? t('knownState') : t('markKnown')) + '</button>' +
       '</div>';
     document.getElementById('backBtn').addEventListener('click', () => renderSetMenu(set.id));
     document.getElementById('fc').addEventListener('click', () => { flipped = !flipped; draw(); });
@@ -381,6 +594,7 @@ function startFlashcards(set) {
 
 // ---------------- multiple choice ----------------
 function startMcq(set) {
+  currentScreen = 'practice';
   const questions = shuffle(set.cards).map((card) => {
     const askDefinition = Math.random() < 0.5;
     const pool = set.cards.filter((c) => c !== card);
@@ -393,12 +607,12 @@ function startMcq(set) {
   function draw() {
     if (i >= questions.length) {
       main.innerHTML =
-        '<h1>Done!</h1><p class="score-big">' + score + ' / ' + questions.length + '</p>' +
+        '<h1>' + t('done') + '</h1><p class="score-big">' + score + ' / ' + questions.length + '</p>' +
         (missed.length
-          ? '<h2>Review these:</h2>' + missed.map((c) => '<p><strong>' + esc(c.term) + '</strong> — ' + esc(c.definition) + '</p>').join('')
-          : '<p>Perfect score. 🎉</p>') +
-        '<div class="row"><button class="btn btn-primary" id="againBtn">Play again</button>' +
-        '<button class="btn" id="backBtn">Back to set</button></div>';
+          ? '<h2>' + t('reviewThese') + '</h2>' + missed.map((c) => '<p><strong>' + esc(c.term) + '</strong> — ' + esc(c.definition) + '</p>').join('')
+          : '<p>' + t('perfect') + '</p>') +
+        '<div class="row"><button class="btn btn-primary" id="againBtn">' + t('playAgain') + '</button>' +
+        '<button class="btn" id="backBtn">' + t('backToSetBtn') + '</button></div>';
       document.getElementById('againBtn').addEventListener('click', () => startMcq(set));
       document.getElementById('backBtn').addEventListener('click', () => renderSetMenu(set.id));
       return;
@@ -407,10 +621,10 @@ function startMcq(set) {
     const prompt = q.askDefinition ? q.card.definition : q.card.term;
     const answerOf = (c) => (q.askDefinition ? c.term : c.definition);
     main.innerHTML =
-      '<button class="btn" id="backBtn">← Back to set</button>' +
-      '<div class="progress">Question ' + (i + 1) + ' of ' + questions.length + ' · score: ' + score + '</div>' +
+      '<button class="btn" id="backBtn">' + t('backToSet') + '</button>' +
+      '<div class="progress">' + t('questionOf', { i: i + 1, n: questions.length, s: score }) + '</div>' +
       '<div class="panel"><h2 style="margin-top:0">' + esc(prompt) + '</h2>' +
-      (q.askDefinition ? '<p class="muted">Which term matches this definition?</p>' : '<p class="muted">What does this term mean?</p>') +
+      (q.askDefinition ? '<p class="muted">' + t('mcqAskTerm') + '</p>' : '<p class="muted">' + t('mcqAskDef') + '</p>') +
       q.options.map((c, idx) => '<button class="choice" data-idx="' + idx + '">' + esc(answerOf(c)) + '</button>').join('') +
       '<div id="nextArea"></div></div>';
     document.getElementById('backBtn').addEventListener('click', () => renderSetMenu(set.id));
@@ -429,7 +643,7 @@ function startMcq(set) {
         });
         document.getElementById('nextArea').innerHTML =
           '<div class="row" style="margin-top:10px"><button class="btn btn-primary" id="nextQ">' +
-          (i + 1 >= questions.length ? 'See my score' : 'Next question →') + '</button></div>';
+          (i + 1 >= questions.length ? t('seeScore') : t('nextQuestion')) + '</button></div>';
         document.getElementById('nextQ').addEventListener('click', () => { i++; answered = false; draw(); });
       })
     );
@@ -439,30 +653,31 @@ function startMcq(set) {
 
 // ---------------- type the answer ----------------
 function startType(set) {
+  currentScreen = 'practice';
   const questions = shuffle(set.cards);
   let i = 0, score = 0;
   const missed = [];
   function draw() {
     if (i >= questions.length) {
       main.innerHTML =
-        '<h1>Done!</h1><p class="score-big">' + score + ' / ' + questions.length + '</p>' +
+        '<h1>' + t('done') + '</h1><p class="score-big">' + score + ' / ' + questions.length + '</p>' +
         (missed.length
-          ? '<h2>Review these:</h2>' + missed.map((c) => '<p><strong>' + esc(c.term) + '</strong> — ' + esc(c.definition) + '</p>').join('')
-          : '<p>Perfect score. 🎉</p>') +
-        '<div class="row"><button class="btn btn-primary" id="againBtn">Play again</button>' +
-        '<button class="btn" id="backBtn">Back to set</button></div>';
+          ? '<h2>' + t('reviewThese') + '</h2>' + missed.map((c) => '<p><strong>' + esc(c.term) + '</strong> — ' + esc(c.definition) + '</p>').join('')
+          : '<p>' + t('perfect') + '</p>') +
+        '<div class="row"><button class="btn btn-primary" id="againBtn">' + t('playAgain') + '</button>' +
+        '<button class="btn" id="backBtn">' + t('backToSetBtn') + '</button></div>';
       document.getElementById('againBtn').addEventListener('click', () => startType(set));
       document.getElementById('backBtn').addEventListener('click', () => renderSetMenu(set.id));
       return;
     }
     const c = questions[i];
     main.innerHTML =
-      '<button class="btn" id="backBtn">← Back to set</button>' +
-      '<div class="progress">Question ' + (i + 1) + ' of ' + questions.length + ' · score: ' + score + '</div>' +
+      '<button class="btn" id="backBtn">' + t('backToSet') + '</button>' +
+      '<div class="progress">' + t('questionOf', { i: i + 1, n: questions.length, s: score }) + '</div>' +
       '<div class="panel"><h2 style="margin-top:0">' + esc(c.definition) + '</h2>' +
-      '<p class="muted">Type the term. (Accents and capitals don\'t have to be perfect.)</p>' +
-      '<label>Your answer <input type="text" id="typeInput" autocomplete="off"></label>' +
-      '<div class="row"><button class="btn btn-primary" id="checkBtn">Check</button></div>' +
+      '<p class="muted">' + t('typePrompt') + '</p>' +
+      '<label>' + t('yourAnswer') + ' <input type="text" id="typeInput" autocomplete="off"></label>' +
+      '<div class="row"><button class="btn btn-primary" id="checkBtn">' + t('check') + '</button></div>' +
       '<p id="typeMsg"></p><div id="typeNext"></div></div>';
     document.getElementById('backBtn').addEventListener('click', () => renderSetMenu(set.id));
     const input = document.getElementById('typeInput');
@@ -471,13 +686,13 @@ function startType(set) {
       const ok = norm(input.value) === norm(c.term);
       if (ok) score++; else missed.push(c);
       document.getElementById('typeMsg').innerHTML = ok
-        ? '✅ Correct!'
-        : '❌ It was <strong>' + esc(c.term) + '</strong>.';
+        ? t('correct')
+        : t('itWas') + '<strong>' + esc(c.term) + '</strong>.';
       document.getElementById('checkBtn').disabled = true;
       input.disabled = true;
       document.getElementById('typeNext').innerHTML =
         '<div class="row"><button class="btn btn-primary" id="nextQ">' +
-        (i + 1 >= questions.length ? 'See my score' : 'Next question →') + '</button></div>';
+        (i + 1 >= questions.length ? t('seeScore') : t('nextQuestion')) + '</button></div>';
       document.getElementById('nextQ').addEventListener('click', () => { i++; draw(); });
     }
     document.getElementById('checkBtn').addEventListener('click', check);
@@ -499,11 +714,9 @@ adminBtn.addEventListener('click', () => {
     return;
   }
   const setting = !localStorage.getItem(LS_PASS);
-  document.getElementById('passTitle').textContent = setting ? 'Set an admin passcode' : 'Admin';
-  document.getElementById('passHint').textContent = setting
-    ? 'Choose a passcode for adding and editing sets on this device. Practising is always open.'
-    : 'Enter the admin passcode to add or edit sets. Practising is always open.';
-  document.getElementById('passSubmit').textContent = setting ? 'Set passcode' : 'Unlock';
+  document.getElementById('passTitle').textContent = setting ? t('setPasscodeTitle') : t('adminTitle');
+  document.getElementById('passHint').textContent = setting ? t('setPasscodeHint') : t('adminHint');
+  document.getElementById('passSubmit').textContent = setting ? t('setPasscodeBtn') : t('unlockBtn');
   document.getElementById('passError').textContent = '';
   document.getElementById('passInput').value = '';
   passDialog.showModal();
@@ -524,9 +737,10 @@ document.getElementById('passForm').addEventListener('submit', async (e) => {
     passDialog.close();
     renderHome();
   } else {
-    document.getElementById('passError').textContent = 'Wrong passcode.';
+    document.getElementById('passError').textContent = t('wrongPasscode');
   }
 });
 document.getElementById('brandHome').addEventListener('click', renderHome);
 
+applyLang();
 renderHome();
