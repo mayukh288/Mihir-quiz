@@ -8,8 +8,9 @@ parent checks and fixes the cards, and the student practises.
 
 The interface is in **French by default** — questions are phrased in French
 (« Que signifie ce terme? », « Quel terme correspond à cette définition? »),
-matching Mihir's school quizzes. A 🌐 toggle in the header switches the whole
-interface between French and English; card content itself is never translated.
+matching Mihir's school quizzes. The interface is French only; card content
+itself is never auto-translated — a per-question 🌐 button translates just
+the question, and 🔊 buttons read the question and the answer aloud.
 
 ## Features
 

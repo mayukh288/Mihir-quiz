@@ -322,6 +322,28 @@ app.post('/api/check-french', requireAdmin, async (req, res) => {
   }
 });
 
+// ---------- On-demand translation (practice "translate the question" button) ----------
+app.post('/api/translate', async (req, res) => {
+  if (!OPENAI_API_KEY)
+    return res.status(400).json({ error: 'AI is not configured: set the OPENAI_API_KEY environment variable on the server.' });
+  const term = String((req.body || {}).term || '').trim();
+  const definition = String((req.body || {}).definition || '').trim();
+  if (!term || !definition) return res.status(400).json({ error: 'Nothing to translate.' });
+  try {
+    const parsed = await openAiJson(
+      'Translate this French school flashcard into English. Keep names and technical terms accurate. ' +
+        'Reply with JSON only: {"term_en":"...","definition_en":"..."}\n' +
+        'Terme: ' + term + '\nDéfinition: ' + definition);
+    res.json({
+      term_en: String(parsed.term_en || '').trim(),
+      definition_en: String(parsed.definition_en || '').trim(),
+    });
+  } catch (err) {
+    console.error('[quiz] translate failed', err);
+    res.status(err.status || 502).json({ error: err.message || 'Translation failed. Please try again.' });
+  }
+});
+
 app.listen(PORT, () => {
   console.log('[quiz] Listening on http://localhost:' + PORT + ' — ' + sets.length + ' set(s) loaded.');
 });
