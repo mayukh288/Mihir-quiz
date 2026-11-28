@@ -11,6 +11,7 @@
    French and fill the glosses in. */
 
 const LS_SETS = 'mq_sets_v1';
+const LS_SEED_SEEN = 'mq_seed_seen_v1';
 const LS_KEY = 'mq_openai_key';
 const LS_PASS = 'mq_pass_hash';
 const LS_LANG = 'mq_lang';
@@ -229,16 +230,44 @@ let currentScreen = 'home';
 let currentSetId = null;
 
 function loadSets() {
+  const seedSets = JSON.parse(JSON.stringify(window.SEED_SETS || []));
+  let stored = null;
   try {
     const raw = localStorage.getItem(LS_SETS);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
+      if (Array.isArray(parsed)) stored = parsed;
     }
   } catch { /* fall through to seed */ }
-  const seed = JSON.parse(JSON.stringify(window.SEED_SETS || []));
-  localStorage.setItem(LS_SETS, JSON.stringify(seed));
-  return seed;
+  if (!stored) {
+    localStorage.setItem(LS_SETS, JSON.stringify(seedSets));
+    localStorage.setItem(LS_SEED_SEEN, JSON.stringify(seedSets.map((s) => s.id)));
+    return seedSets;
+  }
+  /* Merge in brand-new starter sets (by id) exactly once, so an app update
+     can add a set to existing devices without touching their own sets —
+     and a starter set the user deleted stays deleted. */
+  let seen = [];
+  try {
+    const parsedSeen = JSON.parse(localStorage.getItem(LS_SEED_SEEN) || '[]');
+    if (Array.isArray(parsedSeen)) seen = parsedSeen;
+  } catch { /* start fresh */ }
+  let changed = false;
+  for (const seedSet of seedSets) {
+    if (!seedSet.id || seen.includes(seedSet.id)) continue;
+    seen.push(seedSet.id);
+    const existing = stored.find((s) => s.id === seedSet.id) ||
+      stored.find((s) => !s.id && s.title === seedSet.title);
+    if (existing) {
+      if (!existing.id) { existing.id = seedSet.id; changed = true; }
+    } else {
+      stored.push(seedSet);
+      changed = true;
+    }
+  }
+  localStorage.setItem(LS_SEED_SEEN, JSON.stringify(seen));
+  if (changed) localStorage.setItem(LS_SETS, JSON.stringify(stored));
+  return stored;
 }
 function saveSets() {
   localStorage.setItem(LS_SETS, JSON.stringify(sets));
