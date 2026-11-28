@@ -81,3 +81,5 @@ dialog { border: 1px solid var(--border); border-radius: 14px; padding: 22px; ma
 dialog::backdrop { background: rgba(20,24,40,.45); }
 .mode-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
 .section-tag { display: inline-block; background: #eef0ff; color: var(--accent-dark); border-radius: 999px; padding: 1px 9px; font-size: .76rem; margin-left: 6px; }
+.gloss { background: #fff8e1; border: 1px solid #eed88a; border-radius: 10px; padding: 10px 13px; margin: 10px 0; font-size: .98rem; }
+table.cards tr.row-changed input { background: #e8f7ef; border-color: var(--good); }
