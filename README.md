@@ -6,6 +6,11 @@ The idea: a parent photographs a worksheet (for example a French vocabulary page
 the app uses AI to read the photos and turn them into term/definition cards, the
 parent checks and fixes the cards, and the student practises.
 
+The interface is in **French by default** — questions are phrased in French
+(« Que signifie ce terme? », « Quel terme correspond à cette définition? »),
+matching Mihir's school quizzes. A 🌐 toggle in the header switches the whole
+interface between French and English; card content itself is never translated.
+
 ## Features
 
 - **Practise (no login needed)**

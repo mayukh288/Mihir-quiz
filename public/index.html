@@ -11,6 +11,7 @@
   <div class="brand" id="brandHome">📚 Mihir's Quiz Practice</div>
   <div class="header-actions">
     <span id="aiBadge" class="badge" title="Photo parsing with AI">AI photo parsing: …</span>
+    <button id="langBtn" class="btn btn-ghost">🌐 EN</button>
     <button id="adminBtn" class="btn btn-ghost">Admin login</button>
   </div>
 </header>
@@ -20,14 +21,14 @@
 <!-- Login dialog -->
 <dialog id="loginDialog">
   <form id="loginForm" method="dialog">
-    <h2>Admin login</h2>
-    <p class="muted">Only needed to add or edit quiz sets. Practising is open.</p>
-    <label>Username <input id="loginUser" autocomplete="username" required></label>
-    <label>Password <input id="loginPass" type="password" autocomplete="current-password" required></label>
+    <h2 id="loginTitle">Admin login</h2>
+    <p class="muted" id="loginHint">Only needed to add or edit quiz sets. Practising is open.</p>
+    <label><span id="loginUserLabel">Username</span> <input id="loginUser" autocomplete="username" required></label>
+    <label><span id="loginPassLabel">Password</span> <input id="loginPass" type="password" autocomplete="current-password" required></label>
     <p id="loginError" class="error"></p>
     <div class="row">
       <button type="button" class="btn" id="loginCancel">Cancel</button>
-      <button type="submit" class="btn btn-primary">Log in</button>
+      <button type="submit" class="btn btn-primary" id="loginSubmit">Log in</button>
     </div>
   </form>
 </dialog>

@@ -10,6 +10,7 @@
 <header>
   <div class="brand" id="brandHome">📚 Mihir's Quiz Practice</div>
   <div class="header-actions">
+    <button id="langBtn" class="btn btn-ghost">🌐 EN</button>
     <button id="adminBtn" class="btn btn-ghost">Admin</button>
   </div>
 </header>
@@ -21,7 +22,7 @@
   <form id="passForm" method="dialog">
     <h2 id="passTitle">Admin</h2>
     <p class="muted" id="passHint">Enter the admin passcode to add or edit sets. Practising is always open.</p>
-    <label>Passcode <input id="passInput" type="password" autocomplete="current-password" required></label>
+    <label><span id="passLabel">Passcode</span> <input id="passInput" type="password" autocomplete="current-password" required></label>
     <p id="passError" class="error"></p>
     <div class="row">
       <button type="button" class="btn" id="passCancel">Cancel</button>
