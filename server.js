@@ -119,6 +119,8 @@ function cleanSet(body) {
       term: String(c.term || '').trim(),
       definition: String(c.definition || '').trim(),
       section: String(c.section || '').trim(),
+      term_en: String(c.term_en || '').trim(),
+      definition_en: String(c.definition_en || '').trim(),
     }))
     .filter((c) => c.term && c.definition);
   return {
@@ -193,8 +195,9 @@ Extract every vocabulary term and its definition exactly as written on the page,
 Pages often group terms under section headings (for example "Vocabulaire Judaïsme :"). Put the heading text (without the trailing colon) in each card's "section" field; use "" when there is no heading.
 Ignore handwriting in margins, page furniture, and text showing through from the back of the page.
 Also extract any general question-and-answer pairs if the page is written that way (question as "term", answer as "definition").
+Also add "term_en" and "definition_en": faithful English translations of each term and definition.
 Respond with JSON only, in exactly this shape:
-{"title": "a short title for the set, from the page heading if there is one", "cards": [{"term": "...", "definition": "...", "section": "..."}]}`;
+{"title": "a short title for the set, from the page heading if there is one", "cards": [{"term": "...", "definition": "...", "section": "...", "term_en": "...", "definition_en": "..."}]}`;
 
 app.post('/api/parse', requireAdmin, upload.array('photos', 6), async (req, res) => {
   if (!OPENAI_API_KEY)
@@ -240,6 +243,8 @@ app.post('/api/parse', requireAdmin, upload.array('photos', 6), async (req, res)
         term: String(c.term || '').trim(),
         definition: String(c.definition || '').trim(),
         section: String(c.section || '').trim(),
+        term_en: String(c.term_en || '').trim(),
+        definition_en: String(c.definition_en || '').trim(),
       }))
       .filter((c) => c.term && c.definition);
     if (!cards.length)
@@ -248,6 +253,95 @@ app.post('/api/parse', requireAdmin, upload.array('photos', 6), async (req, res)
   } catch (err) {
     console.error('[quiz] parse failed', err);
     res.status(502).json({ error: 'Photo parsing failed. Please try again.' });
+  }
+});
+
+// ---------- French proofreading + translation pass ----------
+async function openAiJson(content) {
+  const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer ' + OPENAI_API_KEY,
+    },
+    body: JSON.stringify({
+      model: AI_MODEL,
+      temperature: 0.1,
+      response_format: { type: 'json_object' },
+      messages: [{ role: 'user', content }],
+    }),
+  });
+  if (!resp.ok) {
+    const detail = await resp.text();
+    console.error('[quiz] OpenAI error', resp.status, detail.slice(0, 500));
+    const err = new Error('The AI service returned an error (' + resp.status + '). Check the API key and model, then try again.');
+    err.status = 502;
+    throw err;
+  }
+  const data = await resp.json();
+  return JSON.parse(data.choices[0].message.content);
+}
+
+const CHECK_PROMPT = `You are a French teacher proofreading vocabulary cards written by a Grade 8 French-immersion student.
+For each card, in the same order:
+1. Correct ONLY clear errors in the French "term", "definition" and "section": spelling, accents, capitalization, punctuation, and obvious grammar mistakes. Keep the student's own wording and meaning — do not rewrite, shorten, expand, or complete sentences, and do not change text that is already correct.
+2. Add "term_en" and "definition_en": faithful English translations of the corrected term and definition.
+3. Set "changed" to true if you corrected any French in that card, otherwise false.
+Respond with JSON only, in exactly this shape:
+{"cards": [{"term": "...", "definition": "...", "section": "...", "term_en": "...", "definition_en": "...", "changed": true}]}`;
+
+app.post('/api/check-french', requireAdmin, async (req, res) => {
+  if (!OPENAI_API_KEY)
+    return res.status(400).json({ error: 'AI is not configured: set the OPENAI_API_KEY environment variable on the server.' });
+  const input = (Array.isArray((req.body || {}).cards) ? req.body.cards : [])
+    .map((c) => ({
+      term: String(c.term || '').trim(),
+      definition: String(c.definition || '').trim(),
+      section: String(c.section || '').trim(),
+    }))
+    .filter((c) => c.term && c.definition);
+  if (!input.length) return res.status(400).json({ error: 'No cards to check.' });
+  try {
+    const parsed = await openAiJson(CHECK_PROMPT + '\n\nCards (JSON):\n' + JSON.stringify(input));
+    const out = Array.isArray(parsed.cards) ? parsed.cards : [];
+    if (out.length !== input.length)
+      return res.status(502).json({ error: 'The AI returned an unexpected result. Nothing was changed.' });
+    res.json({
+      cards: out.map((c, i) => ({
+        term: String(c.term || input[i].term),
+        definition: String(c.definition || input[i].definition),
+        section: String(c.section || input[i].section),
+        term_en: String(c.term_en || '').trim(),
+        definition_en: String(c.definition_en || '').trim(),
+        changed: Boolean(c.changed),
+      })),
+    });
+  } catch (err) {
+    console.error('[quiz] check-french failed', err);
+    res.status(err.status || 502).json({ error: err.message || 'French check failed. Please try again.' });
+  }
+});
+
+// Single-card translation, used by the Translate button in practice (open,
+// like practice itself; it only ever translates card text).
+app.post('/api/translate', async (req, res) => {
+  if (!OPENAI_API_KEY)
+    return res.status(400).json({ error: 'AI is not configured: set the OPENAI_API_KEY environment variable on the server.' });
+  const term = String((req.body || {}).term || '').trim();
+  const definition = String((req.body || {}).definition || '').trim();
+  if (!term && !definition) return res.status(400).json({ error: 'Nothing to translate.' });
+  try {
+    const parsed = await openAiJson(
+      'Translate this French vocabulary card into English. Respond with JSON only, in exactly this shape: {"term_en": "...", "definition_en": "..."}\n\n' +
+        JSON.stringify({ term, definition })
+    );
+    res.json({
+      term_en: String(parsed.term_en || '').trim(),
+      definition_en: String(parsed.definition_en || '').trim(),
+    });
+  } catch (err) {
+    console.error('[quiz] translate failed', err);
+    res.status(err.status || 502).json({ error: err.message || 'Translation failed. Please try again.' });
   }
 });
 
