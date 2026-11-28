@@ -301,5 +301,321 @@ window.SEED_SETS = [
   "id": "seed-vocabulaire-religion",
   "subject": "Sciences humaines 8",
   "title": "Vocabulaire Religion"
+ },
+ {
+  "id": "seed-moyen-age",
+  "title": "Le Moyen Âge",
+  "subject": "Sciences humaines 8",
+  "createdAt": "2026-11-27T00:00:00.000Z",
+  "cards": [
+   {
+    "term": "Empire romain",
+    "definition": "Un grand territoire; l'Europe presque unifiée",
+    "section": "Empire romain",
+    "term_en": "Roman Empire",
+    "definition_en": "A huge territory; Europe almost unified"
+   },
+   {
+    "term": "Division de Rome",
+    "definition": "L'empire est divisé: Ouest contre Est",
+    "section": "Empire romain",
+    "term_en": "Division of Rome",
+    "definition_en": "The empire is split: West against East"
+   },
+   {
+    "term": "Nouvelle capitale de l'Empire romain",
+    "definition": "Constantinople (la capitale est déplacée de Rome)",
+    "section": "Empire romain",
+    "term_en": "New capital of the Roman Empire",
+    "definition_en": "Constantinople (the capital is moved from Rome)"
+   },
+   {
+    "term": "Invasions à l'Ouest",
+    "definition": "Beaucoup d'invasions, ce qui crée le besoin de protection",
+    "section": "Empire romain",
+    "term_en": "Invasions in the West",
+    "definition_en": "Many invasions, which create the need for protection"
+   },
+   {
+    "term": "Europe fracturée",
+    "definition": "Après Rome, l'Europe est divisée en petits royaumes",
+    "section": "Empire romain",
+    "term_en": "Fractured Europe",
+    "definition_en": "After Rome, Europe is divided into small kingdoms"
+   },
+   {
+    "term": "Système féodal",
+    "definition": "Un système militaire et économique basé sur la coopération",
+    "section": "Système féodal",
+    "term_en": "Feudal system",
+    "definition_en": "A military and economic system based on cooperation"
+   },
+   {
+    "term": "Hiérarchie féodale",
+    "definition": "Le plus haut est le plus puissant: Pape, Roi, Nobles, Chevaliers, Paysans",
+    "section": "Système féodal",
+    "term_en": "Feudal hierarchy",
+    "definition_en": "The highest is the most powerful: Pope, King, Nobles, Knights, Peasants"
+   },
+   {
+    "term": "Vassaux",
+    "definition": "Les personnes qui prêtent serment de loyauté; en retour, ils reçoivent une terre (fief) ou de la protection",
+    "section": "Système féodal",
+    "term_en": "Vassals",
+    "definition_en": "People who swear an oath of loyalty; in return, they receive land (a fief) or protection"
+   },
+   {
+    "term": "Fief",
+    "definition": "La terre donnée en retour de la loyauté",
+    "section": "Système féodal",
+    "term_en": "Fief",
+    "definition_en": "The land given in return for loyalty"
+   },
+   {
+    "term": "Le roi donne...",
+    "definition": "Le roi donne les terres aux nobles",
+    "section": "Système féodal",
+    "term_en": "The king gives...",
+    "definition_en": "The king gives land to the nobles"
+   },
+   {
+    "term": "Les nobles donnent...",
+    "definition": "Les nobles donnent des terres aux chevaliers",
+    "section": "Système féodal",
+    "term_en": "The nobles give...",
+    "definition_en": "The nobles give land to the knights"
+   },
+   {
+    "term": "Les chevaliers donnent...",
+    "definition": "Les chevaliers donnent la protection",
+    "section": "Système féodal",
+    "term_en": "The knights give...",
+    "definition_en": "The knights give protection"
+   },
+   {
+    "term": "Les paysans donnent...",
+    "definition": "Les paysans donnent nourriture, travail et impôts pour tout le royaume",
+    "section": "Système féodal",
+    "term_en": "The peasants give...",
+    "definition_en": "The peasants give food, work and taxes for the whole kingdom"
+   },
+   {
+    "term": "Manoir",
+    "definition": "Le fief où les personnes habitent",
+    "section": "Manoir",
+    "term_en": "Manor",
+    "definition_en": "The fief where the people live"
+   },
+   {
+    "term": "Autosuffisant",
+    "definition": "Tout ce dont tu as besoin est là, sur le manoir",
+    "section": "Manoir",
+    "term_en": "Self-sufficient",
+    "definition_en": "Everything you need is right there, on the manor"
+   },
+   {
+    "term": "Agriculture au manoir",
+    "definition": "Les paysans travaillent les terres des seigneurs et de l'Église",
+    "section": "Manoir",
+    "term_en": "Farming on the manor",
+    "definition_en": "The peasants work the lands of the lords and the Church"
+   },
+   {
+    "term": "Droit divin",
+    "definition": "Le roi était choisi par Dieu",
+    "section": "Manoir",
+    "term_en": "Divine right",
+    "definition_en": "The king was chosen by God"
+   },
+   {
+    "term": "Excommunié",
+    "definition": "Banni de l'Église si tu dis ou fais quelque chose contre l'Église (qui est très puissante)",
+    "section": "Manoir",
+    "term_en": "Excommunicated",
+    "definition_en": "Banished from the Church if you say or do something against the Church (which is very powerful)"
+   },
+   {
+    "term": "Les Croisades",
+    "definition": "Une série de guerres entre les chrétiens et les musulmans",
+    "section": "Les Croisades",
+    "term_en": "The Crusades",
+    "definition_en": "A series of wars between Christians and Muslims"
+   },
+   {
+    "term": "But des croisades",
+    "definition": "Le contrôle de Jérusalem (la Terre sainte)",
+    "section": "Les Croisades",
+    "term_en": "Goal of the Crusades",
+    "definition_en": "Control of Jerusalem (the Holy Land)"
+   },
+   {
+    "term": "Jérusalem, pour les chrétiens",
+    "definition": "Jésus y a fait ses miracles, puis il a été crucifié",
+    "section": "Les Croisades",
+    "term_en": "Jerusalem, for Christians",
+    "definition_en": "Jesus performed his miracles there, then he was crucified"
+   },
+   {
+    "term": "Jérusalem, pour les musulmans",
+    "definition": "C'est là où Mohammed est monté au ciel",
+    "section": "Les Croisades",
+    "term_en": "Jerusalem, for Muslims",
+    "definition_en": "It is where Muhammad rose to heaven"
+   },
+   {
+    "term": "Jérusalem, pour les Juifs",
+    "definition": "La capitale de leur royaume; leur temple y était (détruit en 70 apr. J.-C. par Rome)",
+    "section": "Les Croisades",
+    "term_en": "Jerusalem, for the Jews",
+    "definition_en": "The capital of their kingdom; their temple was there (destroyed in 70 AD by Rome)"
+   },
+   {
+    "term": "Résultat des croisades",
+    "definition": "L'Europe a gagné la première croisade, puis perdu le reste",
+    "section": "Les Croisades",
+    "term_en": "Result of the Crusades",
+    "definition_en": "Europe won the first Crusade, then lost the rest"
+   },
+   {
+    "term": "Saladin",
+    "definition": "Le général musulman pendant les croisades",
+    "section": "Les Croisades",
+    "term_en": "Saladin",
+    "definition_en": "The Muslim general during the Crusades"
+   },
+   {
+    "term": "Effets des croisades",
+    "definition": "Les chrétiens pouvaient visiter la Terre sainte; plus d'échanges d'idées et de commerce",
+    "section": "Les Croisades",
+    "term_en": "Effects of the Crusades",
+    "definition_en": "Christians could visit the Holy Land; more exchange of ideas and trade"
+   },
+   {
+    "term": "Blason",
+    "definition": "Un symbole dans une forme de bouclier",
+    "section": "Les Blasons",
+    "term_en": "Coat of arms",
+    "definition_en": "A symbol in the shape of a shield"
+   },
+   {
+    "term": "Le blason représente...",
+    "definition": "Toi et ta famille: ton héritage",
+    "section": "Les Blasons",
+    "term_en": "The coat of arms represents...",
+    "definition_en": "You and your family: your heritage"
+   },
+   {
+    "term": "Éléments d'un blason",
+    "definition": "Plein de couleurs, des animaux et des émaux",
+    "section": "Les Blasons",
+    "term_en": "Parts of a coat of arms",
+    "definition_en": "Lots of colours, animals and enamels"
+   },
+   {
+    "term": "Magna Carta",
+    "definition": "La Grande Charte: un document qui limite les pouvoirs du roi",
+    "section": "Magna Carta",
+    "term_en": "Magna Carta",
+    "definition_en": "The Great Charter: a document that limits the king's powers"
+   },
+   {
+    "term": "Pourquoi les barons étaient fâchés",
+    "definition": "Ils devaient payer plus d'impôts",
+    "section": "Magna Carta",
+    "term_en": "Why the barons were angry",
+    "definition_en": "They had to pay more taxes"
+   },
+   {
+    "term": "Roi Jean",
+    "definition": "Les barons l'ont forcé à signer la Magna Carta",
+    "section": "Magna Carta",
+    "term_en": "King John",
+    "definition_en": "The barons forced him to sign the Magna Carta"
+   },
+   {
+    "term": "Importance de la Magna Carta",
+    "definition": "Une base qui limite ce que le gouvernement peut faire; elle a inspiré des documents modernes, comme la Constitution canadienne (la Charte des droits et libertés)",
+    "section": "Magna Carta",
+    "term_en": "Importance of the Magna Carta",
+    "definition_en": "A foundation that limits what the government can do; it inspired modern documents, like the Canadian Constitution (the Charter of Rights and Freedoms)"
+   },
+   {
+    "term": "Peste noire",
+    "definition": "Une grande maladie qui a tué 1/3 de la population (environ 20 millions de personnes)",
+    "section": "Peste noire",
+    "term_en": "Black Death",
+    "definition_en": "A great sickness that killed 1/3 of the population (about 20 million people)"
+   },
+   {
+    "term": "Origine de la peste",
+    "definition": "Elle est apparue d'abord en Asie centrale",
+    "section": "Peste noire",
+    "term_en": "Origin of the plague",
+    "definition_en": "It first appeared in Central Asia"
+   },
+   {
+    "term": "Comment la peste est venue en Europe",
+    "definition": "Par les routes terrestres et maritimes du commerce, par les rats et les puces",
+    "section": "Peste noire",
+    "term_en": "How the plague came to Europe",
+    "definition_en": "By land and sea trade routes, carried by rats and fleas"
+   },
+   {
+    "term": "1349",
+    "definition": "La plupart de l'Europe est infectée",
+    "section": "Peste noire",
+    "term_en": "1349",
+    "definition_en": "Most of Europe is infected"
+   },
+   {
+    "term": "Symptômes de la peste",
+    "definition": "Des bubons sur le corps et une fièvre; il n'y avait pas de vaccin",
+    "section": "Peste noire",
+    "term_en": "Symptoms of the plague",
+    "definition_en": "Buboes on the body and a fever; there was no vaccine"
+   },
+   {
+    "term": "Réactions à la peste",
+    "definition": "Les gens pensaient que c'était un message de Dieu (la flagellation); on a blâmé les Juifs, ce qui a mené à l'antisémitisme",
+    "section": "Peste noire",
+    "term_en": "Reactions to the plague",
+    "definition_en": "People thought it was a message from God (flagellation); Jews were blamed, which led to antisemitism"
+   },
+   {
+    "term": "Guerre de Cent Ans",
+    "definition": "Elle a duré 116 ans pour vrai!",
+    "section": "Guerre de Cent Ans",
+    "term_en": "Hundred Years' War",
+    "definition_en": "It actually lasted 116 years!"
+   },
+   {
+    "term": "Cause de la guerre de Cent Ans",
+    "definition": "Un problème de succession: qui va être le roi de France, car chaque héritier mâle est mort",
+    "section": "Guerre de Cent Ans",
+    "term_en": "Cause of the Hundred Years' War",
+    "definition_en": "A succession problem: who will be king of France, since every male heir had died"
+   },
+   {
+    "term": "Prince Noir",
+    "definition": "Le prince Édouard, qui attaque la France",
+    "section": "Guerre de Cent Ans",
+    "term_en": "The Black Prince",
+    "definition_en": "Prince Edward, who attacks France"
+   },
+   {
+    "term": "Jeanne d'Arc",
+    "definition": "Une petite fille qui a entendu la voix de Dieu; elle a délivré Orléans des Anglais et l'armée française a gagné le siège",
+    "section": "Guerre de Cent Ans",
+    "term_en": "Joan of Arc",
+    "definition_en": "A young girl who heard God's voice; she freed Orléans from the English and the French army won the siege"
+   },
+   {
+    "term": "Mort de Jeanne d'Arc",
+    "definition": "Capturée par les Bourguignons (alliés des Anglais), elle a eu un procès injuste et a été condamnée à mort",
+    "section": "Guerre de Cent Ans",
+    "term_en": "Death of Joan of Arc",
+    "definition_en": "Captured by the Burgundians (allies of the English), she had an unfair trial and was condemned to death"
+   }
+  ]
  }
 ];
