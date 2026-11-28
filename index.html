@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mihir's Quiz Practice</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div class="brand" id="brandHome">📚 Mihir's Quiz Practice</div>
+  <div class="header-actions">
+    <button id="adminBtn" class="btn btn-ghost">Admin</button>
+  </div>
+</header>
+
+<main id="main"></main>
+
+<!-- Admin passcode dialog -->
+<dialog id="passDialog">
+  <form id="passForm" method="dialog">
+    <h2 id="passTitle">Admin</h2>
+    <p class="muted" id="passHint">Enter the admin passcode to add or edit sets. Practising is always open.</p>
+    <label>Passcode <input id="passInput" type="password" autocomplete="current-password" required></label>
+    <p id="passError" class="error"></p>
+    <div class="row">
+      <button type="button" class="btn" id="passCancel">Cancel</button>
+      <button type="submit" class="btn btn-primary" id="passSubmit">Unlock</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="seed.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
