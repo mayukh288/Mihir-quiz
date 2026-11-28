@@ -4,8 +4,9 @@
    Everything runs in the browser: sets live in localStorage on this device,
    the admin passcode is a device lock, and photo parsing calls OpenAI
    directly with a key stored only in this browser.
-   UI language: French by default (like Mihir's school quizzes), English
-   available from the header toggle. Card content is never auto-translated.
+   UI language: French (fixed, like Mihir's school quizzes). Card content
+   is never auto-translated; a per-question button translates just the
+   question, and 🔊 buttons read the question and the answer aloud.
    An AI pass can proofread the French and fill in English glosses
    (term_en / definition_en), which are kept in the data and exports. */
 
@@ -27,6 +28,12 @@ const STRINGS = {
     addNewSet: 'Add a new set (admin)',
     fromPhotos: '📷 New set from photos (AI)',
     photosHint: 'Upload pictures of class notes or a whiteboard and AI builds a brand-new set from them, sections included. You review the cards before saving.',
+    translateShow: 'Translate the question',
+    translateHide: 'Hide translation',
+    translating: 'Translating…',
+    glossMissing: 'No translation saved for this card yet — add one in Admin, or run the French check on the set.',
+    listen: 'Listen',
+    listenAnswer: 'Hear the answer',
     pasteTextBtn: '📋 Paste text',
     typeManuallyBtn: '✏️ Type cards manually',
     keyNote: 'Photo parsing needs an OpenAI API key — you can add one in the “From photos” panel. It stays in this browser only. Paste and manual entry work without it.',
@@ -121,6 +128,12 @@ const STRINGS = {
     addNewSet: 'Ajouter un ensemble (admin)',
     fromPhotos: '📷 Nouvel ensemble à partir de photos (IA)',
     photosHint: 'Téléverse des photos de notes de cours ou d’un tableau : l’IA crée un tout nouvel ensemble, avec les sections. Tu vérifies les cartes avant d’enregistrer.',
+    translateShow: 'Traduire la question',
+    translateHide: 'Masquer la traduction',
+    translating: 'Traduction…',
+    glossMissing: 'Aucune traduction enregistrée pour cette carte — ajoute-la dans Admin ou lance la vérification du français.',
+    listen: 'Écouter',
+    listenAnswer: 'Écouter la réponse',
     pasteTextBtn: '📋 Coller du texte',
     typeManuallyBtn: '✏️ Saisir les cartes à la main',
     keyNote: 'La lecture des photos demande une clé API OpenAI — tu peux l’ajouter dans le panneau « À partir de photos ». Elle reste dans ce navigateur seulement. Le texte collé et la saisie à la main fonctionnent sans clé.',
@@ -207,7 +220,7 @@ const STRINGS = {
   },
 };
 
-let lang = localStorage.getItem(LS_LANG) === 'en' ? 'en' : 'fr';
+let lang = 'fr'; /* UI language is fixed to French — the header FR/EN toggle was removed. */
 function t(key, vars) {
   let s = (STRINGS[lang] && STRINGS[lang][key]) || STRINGS.en[key] || key;
   if (vars) for (const k of Object.keys(vars)) s = s.replace('{' + k + '}', String(vars[k]));
@@ -216,7 +229,6 @@ function t(key, vars) {
 
 const main = document.getElementById('main');
 const adminBtn = document.getElementById('adminBtn');
-const langBtn = document.getElementById('langBtn');
 let isAdmin = false;
 let sets = loadSets();
 let currentScreen = 'home';
@@ -299,23 +311,101 @@ function blankCard(c) {
   };
 }
 
+// ---------------- speech + question tools ----------------
+function speakText(text, lng) {
+  try {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(String(text || ''));
+    u.lang = lng || 'fr-FR';
+    const voice = window.speechSynthesis.getVoices().find((v) => v.lang && v.lang.toLowerCase().startsWith(u.lang.slice(0, 2)));
+    if (voice) u.voice = voice;
+    window.speechSynthesis.speak(u);
+  } catch { /* speech is best-effort */ }
+}
+/* Tools row shown with every practice question: read the question aloud,
+   translate ONLY the question (never the answer), and — once the answer is
+   revealed — read the answer aloud too. */
+function questionToolsHtml() {
+  return '<div class="row qtools">' +
+    '<button class="btn mini" id="qSpeakBtn" type="button">🔊 ' + t('listen') + '</button>' +
+    '<button class="btn mini" id="qTrBtn" type="button">🌐 ' + t('translateShow') + '</button></div>' +
+    '<div id="qGloss"></div>';
+}
+function wireQuestionTools(getCard, getSide, getSpeakText) {
+  const speakBtn = document.getElementById('qSpeakBtn');
+  if (speakBtn) speakBtn.addEventListener('click', () => speakText(getSpeakText()));
+  const trBtn = document.getElementById('qTrBtn');
+  const glossEl = document.getElementById('qGloss');
+  if (!trBtn || !glossEl) return;
+  let shown = false;
+  trBtn.addEventListener('click', async () => {
+    if (shown) { glossEl.innerHTML = ''; trBtn.innerHTML = '🌐 ' + t('translateShow'); shown = false; return; }
+    const card = getCard();
+    const side = getSide();
+    let gloss = side === 'term' ? card.term_en : card.definition_en;
+    if (!gloss) {
+      trBtn.disabled = true;
+      trBtn.textContent = t('translating');
+      try {
+        const tr = await translateCardWithAI(card);
+        card.term_en = tr.term_en;
+        card.definition_en = tr.definition_en;
+        gloss = side === 'term' ? card.term_en : card.definition_en;
+        try { if (typeof saveSets === 'function') saveSets(); } catch { /* best-effort */ }
+      } catch { /* no gloss available */ }
+      trBtn.disabled = false;
+    }
+    glossEl.innerHTML = gloss
+      ? '<p class="gloss">' + esc(gloss) + ' <button class="btn mini" id="gSpeakBtn" type="button">🔊</button></p>'
+      : '<p class="gloss">' + t('glossMissing') + '</p>';
+    const gBtn = document.getElementById('gSpeakBtn');
+    if (gBtn) gBtn.addEventListener('click', () => speakText(gloss, 'en-US'));
+    trBtn.innerHTML = '🌐 ' + t('translateHide');
+    shown = true;
+  });
+}
+function answerSpeakHtml() {
+  return '<button class="btn mini" id="aSpeakBtn" type="button">🔊 ' + t('listenAnswer') + '</button>';
+}
+function wireAnswerSpeak(getText) {
+  const b = document.getElementById('aSpeakBtn');
+  if (b) b.addEventListener('click', () => speakText(getText()));
+}
+function reviewLinesHtml(cards) {
+  return cards.map((c, idx) =>
+    '<p><strong>' + esc(c.term) + '</strong> — ' + esc(c.definition) +
+    ' <button class="btn mini" data-say="' + idx + ':t" type="button">🔊 terme</button>' +
+    ' <button class="btn mini" data-say="' + idx + ':d" type="button">🔊 définition</button></p>'
+  ).join('');
+}
+function wireReviewSpeak(cards) {
+  main.querySelectorAll('[data-say]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const parts = b.dataset.say.split(':');
+      const c = cards[Number(parts[0])];
+      if (c) speakText(parts[1] === 't' ? c.term : c.definition);
+    })
+  );
+}
+async function translateCardWithAI(card) {
+  const key = localStorage.getItem(LS_KEY);
+  if (!key) throw new Error(t('needKey'));
+  const parsed = await aiJson(key,
+    'Translate this French school flashcard into English. Keep names and technical terms accurate. ' +
+    'Reply with JSON only: {"term_en":"...","definition_en":"..."}\n' +
+    'Terme: ' + card.term + '\nDéfinition: ' + card.definition);
+  return { term_en: String(parsed.term_en || '').trim(), definition_en: String(parsed.definition_en || '').trim() };
+}
+
 // ---------------- language ----------------
 function applyLang() {
   document.documentElement.lang = lang;
   document.getElementById('brandHome').textContent = t('brand');
   adminBtn.textContent = isAdmin ? t('logoutAdmin') : t('admin');
-  langBtn.textContent = lang === 'fr' ? '🌐 EN' : '🌐 FR';
   document.getElementById('passLabel').textContent = t('passcodeLabel');
   document.getElementById('passCancel').textContent = t('cancel');
 }
-langBtn.addEventListener('click', () => {
-  lang = lang === 'fr' ? 'en' : 'fr';
-  localStorage.setItem(LS_LANG, lang);
-  applyLang();
-  if (currentScreen === 'home') renderHome();
-  else if (currentScreen === 'setmenu' && currentSetId) renderSetMenu(currentSetId);
-  /* practice screens pick up the new language on their next draw */
-});
 
 // ---------------- AI helpers ----------------
 async function aiJson(key, content) {
@@ -704,6 +794,7 @@ function startFlashcards(set) {
         ? '<div><div class="fc-def">' + esc(c.definition) + '</div><div class="fc-hint">' + esc(c.term) + (c.section ? ' · ' + esc(c.section) : '') + '</div></div>'
         : '<div><div class="fc-term">' + esc(c.term) + '</div>' + (c.section ? '<div class="fc-hint">' + esc(c.section) + '</div>' : '') + '<div class="fc-hint">' + t('tapToFlip') + '</div></div>') +
       '</div>' +
+      questionToolsHtml() +
       '<div class="row" style="margin-top:14px">' +
       '<button class="btn" id="prevBtn">' + t('prev') + '</button>' +
       '<button class="btn" id="nextBtn">' + t('next') + '</button>' +
@@ -716,6 +807,7 @@ function startFlashcards(set) {
     document.getElementById('nextBtn').addEventListener('click', () => { i = (i + 1) % order.length; flipped = false; draw(); });
     document.getElementById('shuffleBtn').addEventListener('click', () => { order = shuffle(set.cards); i = 0; flipped = false; known = new Set(); draw(); });
     document.getElementById('knowBtn').addEventListener('click', () => { known.has(i) ? known.delete(i) : known.add(i); draw(); });
+    wireQuestionTools(() => order[i], () => 'term', () => (flipped ? order[i].definition : order[i].term));
   }
   draw();
 }
@@ -737,11 +829,12 @@ function startMcq(set) {
       main.innerHTML =
         '<h1>' + t('done') + '</h1><p class="score-big">' + score + ' / ' + questions.length + '</p>' +
         (missed.length
-          ? '<h2>' + t('reviewThese') + '</h2>' + missed.map((c) => '<p><strong>' + esc(c.term) + '</strong> — ' + esc(c.definition) + '</p>').join('')
+          ? '<h2>' + t('reviewThese') + '</h2>' + reviewLinesHtml(missed)
           : '<p>' + t('perfect') + '</p>') +
         '<div class="row"><button class="btn btn-primary" id="againBtn">' + t('playAgain') + '</button>' +
         '<button class="btn" id="backBtn">' + t('backToSetBtn') + '</button></div>';
       document.getElementById('againBtn').addEventListener('click', () => startMcq(set));
+      wireReviewSpeak(missed);
       document.getElementById('backBtn').addEventListener('click', () => renderSetMenu(set.id));
       return;
     }
@@ -753,9 +846,11 @@ function startMcq(set) {
       '<div class="progress">' + t('questionOf', { i: i + 1, n: questions.length, s: score }) + '</div>' +
       '<div class="panel"><h2 style="margin-top:0">' + esc(prompt) + '</h2>' +
       (q.askDefinition ? '<p class="muted">' + t('mcqAskTerm') + '</p>' : '<p class="muted">' + t('mcqAskDef') + '</p>') +
+      questionToolsHtml() +
       q.options.map((c, idx) => '<button class="choice" data-idx="' + idx + '">' + esc(answerOf(c)) + '</button>').join('') +
       '<div id="nextArea"></div></div>';
     document.getElementById('backBtn').addEventListener('click', () => renderSetMenu(set.id));
+    wireQuestionTools(() => q.card, () => (q.askDefinition ? 'definition' : 'term'), () => prompt);
     main.querySelectorAll('.choice').forEach((btn) =>
       btn.addEventListener('click', () => {
         if (answered) return;
@@ -770,8 +865,9 @@ function startMcq(set) {
           b.disabled = true;
         });
         document.getElementById('nextArea').innerHTML =
-          '<div class="row" style="margin-top:10px"><button class="btn btn-primary" id="nextQ">' +
+          '<div class="row" style="margin-top:10px">' + answerSpeakHtml() + '<button class="btn btn-primary" id="nextQ">' +
           (i + 1 >= questions.length ? t('seeScore') : t('nextQuestion')) + '</button></div>';
+        wireAnswerSpeak(() => answerOf(q.card));
         document.getElementById('nextQ').addEventListener('click', () => { i++; answered = false; draw(); });
       })
     );
@@ -790,11 +886,12 @@ function startType(set) {
       main.innerHTML =
         '<h1>' + t('done') + '</h1><p class="score-big">' + score + ' / ' + questions.length + '</p>' +
         (missed.length
-          ? '<h2>' + t('reviewThese') + '</h2>' + missed.map((c) => '<p><strong>' + esc(c.term) + '</strong> — ' + esc(c.definition) + '</p>').join('')
+          ? '<h2>' + t('reviewThese') + '</h2>' + reviewLinesHtml(missed)
           : '<p>' + t('perfect') + '</p>') +
         '<div class="row"><button class="btn btn-primary" id="againBtn">' + t('playAgain') + '</button>' +
         '<button class="btn" id="backBtn">' + t('backToSetBtn') + '</button></div>';
       document.getElementById('againBtn').addEventListener('click', () => startType(set));
+      wireReviewSpeak(missed);
       document.getElementById('backBtn').addEventListener('click', () => renderSetMenu(set.id));
       return;
     }
@@ -804,10 +901,12 @@ function startType(set) {
       '<div class="progress">' + t('questionOf', { i: i + 1, n: questions.length, s: score }) + '</div>' +
       '<div class="panel"><h2 style="margin-top:0">' + esc(c.definition) + '</h2>' +
       '<p class="muted">' + t('typePrompt') + '</p>' +
+      questionToolsHtml() +
       '<label>' + t('yourAnswer') + ' <input type="text" id="typeInput" autocomplete="off"></label>' +
       '<div class="row"><button class="btn btn-primary" id="checkBtn">' + t('check') + '</button></div>' +
       '<p id="typeMsg"></p><div id="typeNext"></div></div>';
     document.getElementById('backBtn').addEventListener('click', () => renderSetMenu(set.id));
+    wireQuestionTools(() => c, () => 'definition', () => c.definition);
     const input = document.getElementById('typeInput');
     input.focus();
     function check() {
@@ -819,9 +918,10 @@ function startType(set) {
       document.getElementById('checkBtn').disabled = true;
       input.disabled = true;
       document.getElementById('typeNext').innerHTML =
-        '<div class="row"><button class="btn btn-primary" id="nextQ">' +
+        '<div class="row">' + answerSpeakHtml() + '<button class="btn btn-primary" id="nextQ">' +
         (i + 1 >= questions.length ? t('seeScore') : t('nextQuestion')) + '</button></div>';
       document.getElementById('nextQ').addEventListener('click', () => { i++; draw(); });
+      wireAnswerSpeak(() => c.term);
     }
     document.getElementById('checkBtn').addEventListener('click', check);
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') check(); });
