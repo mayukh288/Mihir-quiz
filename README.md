@@ -17,7 +17,6 @@ interface between French and English; card content itself is never translated.
   - 🃏 Flashcards — flip, shuffle, mark cards as known
   - ❓ Multiple choice — mixed directions (definition → term and term → definition), with a review list of missed cards at the end
   - ⌨️ Type the answer — accents and capitals don't have to be perfect
-  - 🌐 **Translate button** on every question — shows the English translation of the term/definition being asked (handy for a parent following along). If a card has no translation saved yet, it's translated on demand with the AI key and saved into the set.
 - **Admin (separate login, only for adding/editing)**
   - 📷 **From photos (AI)** — upload up to 6 photos of a worksheet; a vision model extracts the term/definition pairs, grouped by the page's section headings. You review and edit every card before saving.
   - 📋 **Paste text** — one `term - definition` pair per line; a line ending with `:` starts a new section. No AI needed.

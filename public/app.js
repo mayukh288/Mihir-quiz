@@ -4,10 +4,9 @@
    Sets live on the server; admin uses the server login; photo parsing is
    done by the server with its own OpenAI key.
    UI language: French by default (like Mihir's school quizzes), English
-   available from the header toggle. Card content is never auto-translated,
-   but each card can carry an English gloss (term_en / definition_en) shown
-   by the Translate button in practice, and an AI pass on the server can
-   proofread the French and fill the glosses in. */
+   available from the header toggle. Card content is never auto-translated.
+   An AI pass on the server can proofread the French and fill in English
+   glosses (term_en / definition_en), kept in the data and exports. */
 
 const LS_LANG = 'mq_lang';
 
@@ -20,7 +19,8 @@ const STRINGS = {
     noSets: 'No sets yet. An admin can add the first one below.',
     cards: '{n} cards',
     addNewSet: 'Add a new set (admin)',
-    fromPhotos: '📷 From photos (AI)',
+    fromPhotos: '📷 New set from photos (AI)',
+    photosHint: 'Upload pictures of class notes or a whiteboard and AI builds a brand-new set from them, sections included. You review the cards before saving.',
     pasteTextBtn: '📋 Paste text',
     typeManuallyBtn: '✏️ Type cards manually',
     aiOffNote: 'AI photo parsing is off: the server has no OPENAI_API_KEY set. Paste and manual entry still work.',
@@ -84,10 +84,6 @@ const STRINGS = {
     check: 'Check',
     correct: '✅ Correct!',
     itWas: '❌ It was ',
-    translateShow: '🌐 English translation',
-    translateHide: '🌐 Hide translation',
-    translating: 'Translating…',
-    glossMissing: 'No translation for this card yet. An admin can add translations with the French check.',
     requestFailed: 'Request failed ({status})',
     loginTitle: 'Admin login',
     loginHint: 'Only needed to add or edit quiz sets. Practising is open.',
@@ -104,7 +100,8 @@ const STRINGS = {
     noSets: 'Aucun ensemble pour l’instant. Un admin peut ajouter le premier ci-dessous.',
     cards: '{n} cartes',
     addNewSet: 'Ajouter un ensemble (admin)',
-    fromPhotos: '📷 À partir de photos (IA)',
+    fromPhotos: '📷 Nouvel ensemble à partir de photos (IA)',
+    photosHint: 'Téléverse des photos de notes de cours ou d’un tableau : l’IA crée un tout nouvel ensemble, avec les sections. Tu vérifies les cartes avant d’enregistrer.',
     pasteTextBtn: '📋 Coller du texte',
     typeManuallyBtn: '✏️ Saisir les cartes à la main',
     aiOffNote: 'La lecture de photos par IA est désactivée : le serveur n’a pas de clé OPENAI_API_KEY. Le texte collé et la saisie à la main fonctionnent toujours.',
@@ -168,10 +165,6 @@ const STRINGS = {
     check: 'Vérifier',
     correct: '✅ Correct!',
     itWas: '❌ C’était ',
-    translateShow: '🌐 Traduction anglaise',
-    translateHide: '🌐 Cacher la traduction',
-    translating: 'Traduction en cours…',
-    glossMissing: 'Pas encore de traduction pour cette carte. Un admin peut les ajouter avec la vérification du français.',
     requestFailed: 'La requête a échoué ({status})',
     loginTitle: 'Connexion admin',
     loginHint: 'Seulement nécessaire pour ajouter ou modifier des ensembles. La pratique est ouverte.',
@@ -526,58 +519,6 @@ function renderSetMenu(id) {
   }
 }
 
-// ---------------- translate button (practice) ----------------
-/* Shows the English gloss of the card's given field ('term' or 'definition').
-   If no gloss is saved yet, asks the server to translate on demand and saves
-   the gloss back into the set. */
-function attachTranslate(set, card, field) {
-  const btn = document.getElementById('trBtn');
-  const area = document.getElementById('trArea');
-  if (!btn || !area) return;
-  let shown = false;
-  btn.addEventListener('click', async () => {
-    if (shown) {
-      area.innerHTML = '';
-      btn.textContent = t('translateShow');
-      shown = false;
-      return;
-    }
-    const enField = field + '_en';
-    if (!card[enField]) {
-      btn.disabled = true;
-      btn.textContent = t('translating');
-      try {
-        const tr = await api('/api/translate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ term: card.term, definition: card.definition }),
-        });
-        if (!tr.term_en && !tr.definition_en) throw new Error('empty');
-        card.term_en = tr.term_en;
-        card.definition_en = tr.definition_en;
-        await api('/api/sets/' + set.id, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ title: set.title, subject: set.subject, cards: set.cards }),
-        }).catch(() => {});
-      } catch {
-        btn.disabled = false;
-        btn.textContent = t('translateShow');
-        area.innerHTML = '<p class="muted">' + t('glossMissing') + '</p>';
-        shown = true;
-        return;
-      }
-      btn.disabled = false;
-    }
-    area.innerHTML = '<div class="gloss">' + esc(card[enField]) + '</div>';
-    btn.textContent = t('translateHide');
-    shown = true;
-  });
-}
-function translateRowHtml() {
-  return '<div class="row" style="margin-top:10px"><button class="btn" id="trBtn">' + t('translateShow') + '</button></div><div id="trArea"></div>';
-}
-
 // ---------------- flashcards ----------------
 function startFlashcards(set) {
   currentScreen = 'practice';
@@ -595,7 +536,6 @@ function startFlashcards(set) {
         ? '<div><div class="fc-def">' + esc(c.definition) + '</div><div class="fc-hint">' + esc(c.term) + (c.section ? ' · ' + esc(c.section) : '') + '</div></div>'
         : '<div><div class="fc-term">' + esc(c.term) + '</div>' + (c.section ? '<div class="fc-hint">' + esc(c.section) + '</div>' : '') + '<div class="fc-hint">' + t('tapToFlip') + '</div></div>') +
       '</div>' +
-      translateRowHtml() +
       '<div class="row" style="margin-top:14px">' +
       '<button class="btn" id="prevBtn">' + t('prev') + '</button>' +
       '<button class="btn" id="nextBtn">' + t('next') + '</button>' +
@@ -608,7 +548,6 @@ function startFlashcards(set) {
     document.getElementById('nextBtn').addEventListener('click', () => { i = (i + 1) % order.length; flipped = false; draw(); });
     document.getElementById('shuffleBtn').addEventListener('click', () => { order = shuffle(set.cards); i = 0; flipped = false; known = new Set(); draw(); });
     document.getElementById('knowBtn').addEventListener('click', () => { known.has(i) ? known.delete(i) : known.add(i); draw(); });
-    attachTranslate(set, c, flipped ? 'definition' : 'term');
   }
   draw();
 }
@@ -646,11 +585,9 @@ function startMcq(set) {
       '<div class="progress">' + t('questionOf', { i: i + 1, n: questions.length, s: score }) + '</div>' +
       '<div class="panel"><h2 style="margin-top:0">' + esc(prompt) + '</h2>' +
       (q.askDefinition ? '<p class="muted">' + t('mcqAskTerm') + '</p>' : '<p class="muted">' + t('mcqAskDef') + '</p>') +
-      translateRowHtml() +
       q.options.map((c, idx) => '<button class="choice" data-idx="' + idx + '">' + esc(answerOf(c)) + '</button>').join('') +
       '<div id="nextArea"></div></div>';
     document.getElementById('backBtn').addEventListener('click', () => renderSetMenu(set.id));
-    attachTranslate(set, q.card, q.askDefinition ? 'definition' : 'term');
     main.querySelectorAll('.choice').forEach((btn) =>
       btn.addEventListener('click', () => {
         if (answered) return;
@@ -699,12 +636,10 @@ function startType(set) {
       '<div class="progress">' + t('questionOf', { i: i + 1, n: questions.length, s: score }) + '</div>' +
       '<div class="panel"><h2 style="margin-top:0">' + esc(c.definition) + '</h2>' +
       '<p class="muted">' + t('typePrompt') + '</p>' +
-      translateRowHtml() +
       '<label>' + t('yourAnswer') + ' <input type="text" id="typeInput" autocomplete="off"></label>' +
       '<div class="row"><button class="btn btn-primary" id="checkBtn">' + t('check') + '</button></div>' +
       '<p id="typeMsg"></p><div id="typeNext"></div></div>';
     document.getElementById('backBtn').addEventListener('click', () => renderSetMenu(set.id));
-    attachTranslate(set, c, 'definition');
     const input = document.getElementById('typeInput');
     input.focus();
     function check() {
