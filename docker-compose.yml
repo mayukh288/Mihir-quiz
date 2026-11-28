@@ -1,0 +1,19 @@
+services:
+  quiz:
+    build: .
+    container_name: mihir-quiz
+    ports:
+      - "3000:3000"
+    environment:
+      # Change these before first run. The admin login is only for adding/editing sets.
+      ADMIN_USER: "parent"
+      ADMIN_PASSWORD: "change-this-password"
+      # Needed for the "From photos (AI)" feature. Leave empty to disable it.
+      OPENAI_API_KEY: ""
+      AI_MODEL: "gpt-4o"
+    volumes:
+      - quiz-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  quiz-data:
