@@ -60,6 +60,10 @@ const STRINGS = {
     checkingFrench: 'Checking the French with AI…',
     frenchChecked: 'French check done — {n} card(s) corrected (highlighted green). Review, then save.',
     allSets: '← All sets',
+    allSubjects: '← All subjects',
+    subjects: 'Subjects',
+    setsCount: '{n} sets',
+    otherSubject: 'Other',
     flashcards: '🃏 Flashcards',
     multipleChoice: '❓ Multiple choice',
     typeAnswer: '⌨️ Type the answer',
@@ -147,6 +151,10 @@ const STRINGS = {
     checkingFrench: 'Vérification du français avec l’IA…',
     frenchChecked: 'Vérification terminée — {n} carte(s) corrigée(s) (surlignées en vert). Vérifie, puis enregistre.',
     allSets: '← Tous les ensembles',
+    allSubjects: '← Toutes les matières',
+    subjects: 'Matières',
+    setsCount: '{n} ensembles',
+    otherSubject: 'Autres',
     flashcards: '🃏 Cartes mémoire',
     multipleChoice: '❓ Choix multiple',
     typeAnswer: '⌨️ Écris la réponse',
@@ -361,26 +369,60 @@ function applyLang() {
 async function loadSets() {
   sets = await api('/api/sets');
 }
+function subjectOf(s) {
+  return (s.subject || '').trim() || t('otherSubject');
+}
+function subjectGroups() {
+  const order = [];
+  const map = new Map();
+  for (const s of sets) {
+    const sub = subjectOf(s);
+    if (!map.has(sub)) { map.set(sub, []); order.push(sub); }
+    map.get(sub).push(s);
+  }
+  return order.map((name) => ({ name, sets: map.get(name) }));
+}
+function renderSubject(name) {
+  currentScreen = 'subject';
+  currentSetId = null;
+  const group = subjectGroups().find((g) => g.name === name);
+  if (!group) return renderHome();
+  let html = '<button class="btn" id="backBtn">' + t('allSubjects') + '</button>';
+  html += '<h1>' + esc(name) + '</h1>';
+  html += '<div class="set-grid">';
+  for (const s of group.sets) {
+    html +=
+      '<div class="set-card" data-open="' + s.id + '">' +
+      '<h3>' + esc(s.title) + '</h3>' +
+      '<div class="count">' + t('cards', { n: s.cards.length }) + '</div></div>';
+  }
+  html += '</div>';
+  main.innerHTML = html;
+  document.getElementById('backBtn').addEventListener('click', renderHome);
+  main.querySelectorAll('[data-open]').forEach((el) =>
+    el.addEventListener('click', () => renderSetMenu(el.dataset.open))
+  );
+}
 async function renderHome() {
   currentScreen = 'home';
   currentSetId = null;
   await loadSets();
   applyLang();
-  let html = '<h1>' + t('quizSets') + '</h1>';
+  let html = '<h1>' + t('subjects') + '</h1>';
   if (!sets.length) html += '<p class="muted">' + t('noSets') + '</p>';
   html += '<div class="set-grid">';
-  for (const s of sets) {
+  for (const g of subjectGroups()) {
+    const total = g.sets.reduce((n, s) => n + s.cards.length, 0);
     html +=
-      '<div class="set-card" data-open="' + s.id + '">' +
-      '<h3>' + esc(s.title) + '</h3>' +
-      (s.subject ? '<div class="muted">' + esc(s.subject) + '</div>' : '') +
-      '<div class="count">' + t('cards', { n: s.cards.length }) + '</div></div>';
+      '<div class="set-card" data-subject="' + esc(g.name) + '">' +
+      '<h3>' + esc(g.name) + '</h3>' +
+      '<div class="count">' + t('setsCount', { n: g.sets.length }) + ' · ' + t('cards', { n: total }) + '</div></div>';
   }
   html += '</div>';
   if (isAdmin) html += renderAdminPanel();
   main.innerHTML = html;
-  main.querySelectorAll('[data-open]').forEach((el) =>
-    el.addEventListener('click', () => renderSetMenu(el.dataset.open))
+  main.querySelectorAll('[data-subject]').forEach((el) =>
+    el.addEventListener('click', () => renderSubject(el.dataset.subject))
   );
   if (isAdmin) wireAdminPanel();
 }
@@ -567,7 +609,7 @@ function renderSetMenu(id) {
   currentScreen = 'setmenu';
   currentSetId = id;
   main.innerHTML =
-    '<button class="btn" id="backBtn">' + t('allSets') + '</button>' +
+    '<button class="btn" id="backBtn">← ' + esc(subjectOf(set)) + '</button>' +
     '<h1>' + esc(set.title) + '</h1>' +
     '<p class="muted">' + (set.subject ? esc(set.subject) + ' · ' : '') + t('cards', { n: set.cards.length }) + '</p>' +
     '<div class="mode-row">' +
@@ -581,7 +623,7 @@ function renderSetMenu(id) {
         '<button class="btn" id="checkSetBtn">' + t('checkFrenchBtn') + '</button>' +
         '<button class="btn btn-danger" id="deleteSetBtn">' + t('deleteSet') + '</button></div><div id="editArea"></div></div>'
       : '');
-  document.getElementById('backBtn').addEventListener('click', renderHome);
+  document.getElementById('backBtn').addEventListener('click', () => renderSubject(subjectOf(set)));
   document.getElementById('modeFlash').addEventListener('click', () => startFlashcards(set));
   document.getElementById('modeMcq').addEventListener('click', () => startMcq(set));
   document.getElementById('modeType').addEventListener('click', () => startType(set));
@@ -597,8 +639,11 @@ function renderSetMenu(id) {
     };
     document.getElementById('deleteSetBtn').addEventListener('click', async () => {
       if (!confirm(t('deleteConfirm', { title: set.title }))) return;
+      const sub = subjectOf(set);
       await api('/api/sets/' + set.id, { method: 'DELETE' });
-      renderHome();
+      await loadSets();
+      if (sets.some((s) => subjectOf(s) === sub)) renderSubject(sub);
+      else renderHome();
     });
     document.getElementById('editSetBtn').addEventListener('click', () => {
       renderReview(document.getElementById('editArea'), set.cards, saveEdited, { check: aiCheck });
